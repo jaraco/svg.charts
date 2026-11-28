@@ -1,0 +1,1 @@
+Render plots with a single point or a constant value on either axis.

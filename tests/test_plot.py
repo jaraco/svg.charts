@@ -80,16 +80,25 @@ class TestPlot:
         svg = g.burn()
         assert 'text="(1.00, 0.00)"' in svg
 
-    @pytest.mark.xfail(reason="No solution devised. See #19")
-    def test_all_y_values_zero(self):
-        """
-        If all y values are zero, the graph should render without error.
-        """
+    @pytest.mark.parametrize(
+        'pairs',
+        [
+            [(0, 0.0)],
+            [(0, 0.0), (1, 0.0), (2, 0.0), (3, 0.0)],
+            [(-1, 2), (-1, 3)],
+            [(0, 1e18), (1, 1e18)],
+        ],
+    )
+    def test_constant_axis(self, pairs):
         g = Plot()
-        pairs = [0, 0.0]
-        spec = dict(data=pairs, title='test')
-        g.add_data(spec)
+        g.add_data(dict(data=pairs, title='test'))
         g.burn()
+        points = g.graph.findall("circle[@class='dataPoint1']")
+        assert len(points) == len(pairs)
+        assert len({p.get('cx') for p in points}) == len({x for x, y in pairs})
+        assert len({p.get('cy') for p in points}) == len({y for x, y in pairs})
+        assert g.field_width() > 0
+        assert g.field_height() > 0
 
     @staticmethod
     def read_data(filename):
