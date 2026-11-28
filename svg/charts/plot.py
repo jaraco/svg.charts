@@ -245,6 +245,11 @@ class Plot(Graph):
         if getattr(self, f'scale_{axis}_integers'):
             scale_division = round(scale_division) or 1
 
+        if min_value == max_value:
+            # Give a constant axis one tick interval, even at large coordinates.
+            scale_division = max(scale_division, math.ulp(min_value))
+            max_value = min_value + scale_division
+
         return min_value, max_value, scale_division
 
     def x_range(self):
@@ -276,12 +281,9 @@ class Plot(Graph):
         size = {'x': 'width', 'y': 'height'}[axis]
         side = {'x': 'right', 'y': 'top'}[axis]
         values = getattr(self, f'get_{axis}_values')()
-        max_d = self.data_max(axis)
-        dx = (
-            float(max_d - values[-1]) / (values[-1] - values[-2])
-            if len(values) > 1
-            else max_d
-        )
+        _, max_value, division = self.data_range(axis)
+        tick_spacing = values[-1] - values[-2] if len(values) > 1 else division
+        dx = (max_value - values[-1]) / tick_spacing
         graph_size = getattr(self, f'graph_{size}')
         side_font = getattr(self, f'{side}_font')
         side_align = getattr(self, f'{side}_align')
